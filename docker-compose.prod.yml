@@ -1,0 +1,38 @@
+version: '3.8'
+services:
+  backend:
+    image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/datagov-backend:${IMAGE_TAG:-latest}
+    container_name: datagov-backend-prod
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+    restart: always
+    networks:
+      - datagov-net
+    logging:
+      driver: awslogs
+      options:
+        awslogs-group: /ecs/datagov-backend
+        awslogs-region: ${AWS_REGION}
+        awslogs-stream-prefix: backend
+
+  frontend:
+    image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/datagov-frontend:${IMAGE_TAG:-latest}
+    container_name: datagov-frontend-prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+    networks:
+      - datagov-net
+    logging:
+      driver: awslogs
+      options:
+        awslogs-group: /ecs/datagov-frontend
+        awslogs-region: ${AWS_REGION}
+        awslogs-stream-prefix: frontend
+
+networks:
+  datagov-net:
+    driver: bridge

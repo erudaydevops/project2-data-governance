@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Data Governance Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --accent: #3b82f6;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.1);
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 2rem; }
+    h1 { color: var(--accent); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .status-active { color: #10b981; }
+    .status-warning { color: #f59e0b; }
+    .metric { font-size: 2rem; font-weight: 800; color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>📊 Data Governance Dashboard</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Total Datasets</h3>
+      <div class="metric" id="total-datasets">...</div>
+    </div>
+    <div class="card">
+      <h3>System Health</h3>
+      <div class="metric status-active" id="health-status">...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Data Catalog</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Owner</th><th>Type</th><th>Rows</th><th>Status</th></tr>
+      </thead>
+      <tbody id="catalog-body">
+        <tr><td colspan="6" style="text-align:center">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Data Quality Checks</h2>
+    <table>
+      <thead>
+        <tr><th>Dataset</th><th>Metric</th><th>Score</th><th>Status</th></tr>
+      </thead>
+      <tbody id="quality-body">
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const API = window.location.hostname === 'localhost' ? 'http://localhost:5000' : '/api-backend';
+    
+    async function loadData() {
+      try {
+        const health = await fetch(`${API}/health`).then(r => r.json());
+        document.getElementById('health-status').textContent = health.status === 'healthy' ? 'Healthy' : 'Degraded';
+
+        const datasets = await fetch(`${API}/api/datasets`).then(r => r.json());
+        document.getElementById('total-datasets').textContent = datasets.data.length;
+        document.getElementById('catalog-body').innerHTML = datasets.data.map(d => `
+          <tr>
+            <td>${d.id}</td>
+            <td>${d.name}</td>
+            <td>${d.owner}</td>
+            <td>${d.type}</td>
+            <td>${d.row_count.toLocaleString()}</td>
+            <td class="${d.status === 'Active' ? 'status-active' : ''}">${d.status}</td>
+          </tr>
+        `).join('');
+
+        const quality = await fetch(`${API}/api/quality-checks`).then(r => r.json());
+        document.getElementById('quality-body').innerHTML = quality.data.map(q => `
+          <tr>
+            <td>${q.dataset}</td>
+            <td>${q.metric}</td>
+            <td>${q.score}%</td>
+            <td class="${q.status === 'Pass' ? 'status-active' : 'status-warning'}">${q.status}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+        document.getElementById('catalog-body').innerHTML = '<tr><td colspan="6">Error loading data.</td></tr>';
+      }
+    }
+    loadData();
+  </script>
+</body>
+</html>
